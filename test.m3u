@@ -1,0 +1,7 @@
+#EXTM3U
+#EXTINF:-1 group-title="Sports" tvg-logo="https://example.com/logo1.png",Sports Channel 1
+http://example.com/stream1.m3u8
+#EXTINF:-1 group-title="News",News Channel A
+http://example.com/stream2.m3u8
+#EXTINF:-1,General Channel
+http://example.com/stream3.m3u8

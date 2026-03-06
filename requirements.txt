@@ -1,0 +1,6 @@
+httpx
+m3u8
+beautifulsoup4
+typer[all]
+rich
+python-dotenv
