@@ -2,14 +2,14 @@
 
 ## Stage Status
 - **team-assemble**: [x] Completed
-- **team-plan**: [x] Completed
-- **team-prd**: [x] Completed
-- **team-exec**: [x] Completed
-- **team-verify**: [x] Completed
-- **team-fix**: [x] Completed (Fixed M3U parsing issues)
+- **team-plan**: [x] Completed (Web UI decomposed)
+- **team-prd**: [x] Completed (Web MVP Requirements defined)
+- **team-exec**: [/] In Progress (FastAPI + React implementation)
+- **team-verify**: [x] Completed (CLI functionality verified)
+- **team-fix**: [x] Completed (Initial CLI fixes)
 
 ## Open Blockers
 - None.
 
 ## Current Stage
-- `Phase 1 Complete`: Base scraper, parser, and CLI are fully functional.
+- `team-exec`: Implementing Phase 4 Web MVP (FastAPI Backend, React Frontend).
