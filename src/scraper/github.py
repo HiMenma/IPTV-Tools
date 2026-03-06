@@ -39,7 +39,11 @@ class GitHubScraper(BaseScraper):
             "https://raw.githubusercontent.com/kilinkis/iptv/master/iptv.m3u",
             "https://raw.githubusercontent.com/blackbird-iptv/tv/main/iptv.m3u",
             "https://raw.githubusercontent.com/best-iptv/best-iptv/master/iptv.m3u",
-            "https://raw.githubusercontent.com/Free-IPTV/Free-IPTV/master/playlist.m3u"
+            "https://raw.githubusercontent.com/Free-IPTV/Free-IPTV/master/playlist.m3u",
+            "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u",
+            "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/tw.m3u",
+            "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/hk.m3u",
+            "https://raw.githubusercontent.com/Tiptipti/Live/master/live.m3u"
         ]
 
     async def search(self, keyword: str) -> IPTVPlaylist:
