@@ -1,0 +1,141 @@
+version: '3.8'
+
+# =============================================================================
+# IPTV-Tools Docker Compose 配置
+# =============================================================================
+# 使用方式:
+#   基本部署：docker-compose up -d
+#   包含前端：docker-compose --profile with-frontend up -d
+#   查看日志：docker-compose logs -f
+#   停止服务：docker-compose down
+# =============================================================================
+
+services:
+  # ==========================================================================
+  # API 服务
+  # ==========================================================================
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: iptv-api
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      # 数据库配置
+      - DATABASE_URL=sqlite+aiosqlite:///app/data/iptv.db
+      # API 配置
+      - API_HOST=${API_HOST:-0.0.0.0}
+      - API_PORT=8000
+      - API_KEY=${API_KEY:-dev-api-key-change-in-production}
+      - CORS_ORIGINS=${CORS_ORIGINS:-["http://localhost:5173","http://localhost:3000"]}
+      # 日志配置
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FILE=${LOG_FILE:-/app/data/iptv.log}
+      # 环境配置
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      # 抓取器配置
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - SCRAPER_TIMEOUT=${SCRAPER_TIMEOUT:-30.0}
+      - MAX_WEB_SEARCH_RESULTS=${MAX_WEB_SEARCH_RESULTS:-10}
+      # 验证器配置
+      - VALIDATION_TIMEOUT=${VALIDATION_TIMEOUT:-10.0}
+      - VALIDATION_MAX_CONCURRENT=${VALIDATION_MAX_CONCURRENT:-50}
+    volumes:
+      # 数据持久化
+      - iptv-data:/app/data
+    networks:
+      - iptv-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/api/stats', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    # 资源限制（可选）
+    # deploy:
+    #   resources:
+    #     limits:
+    #       cpus: '2.0'
+    #       memory: 1G
+    #     reservations:
+    #       cpus: '0.5'
+    #       memory: 512M
+
+  # ==========================================================================
+  # 定时任务服务
+  # ==========================================================================
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: iptv-scheduler
+    restart: unless-stopped
+    environment:
+      # 数据库配置
+      - DATABASE_URL=sqlite+aiosqlite:///app/data/iptv.db
+      # 日志配置
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FILE=${LOG_FILE:-/app/data/iptv.log}
+      # 定时任务配置
+      - ENABLE_SCHEDULER=${ENABLE_SCHEDULER:-true}
+      - REVALIDATE_INTERVAL_HOURS=${REVALIDATE_INTERVAL_HOURS:-6}
+      # 抓取器配置
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - SCRAPER_TIMEOUT=${SCRAPER_TIMEOUT:-30.0}
+      - VALIDATION_TIMEOUT=${VALIDATION_TIMEOUT:-10.0}
+      - VALIDATION_MAX_CONCURRENT=${VALIDATION_MAX_CONCURRENT:-50}
+    volumes:
+      # 数据持久化
+      - iptv-data:/app/data
+    networks:
+      - iptv-network
+    depends_on:
+      - api
+    command: ["python", "src/scheduler.py"]
+    # 资源限制（可选）
+    # deploy:
+    #   resources:
+    #     limits:
+    #       cpus: '1.0'
+    #       memory: 512M
+
+  # ==========================================================================
+  # Web 前端（可选）
+  # ==========================================================================
+  web:
+    image: nginx:alpine
+    container_name: iptv-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-80}:80"
+    volumes:
+      # 前端静态文件
+      - ./web/dist:/usr/share/nginx/html:ro
+      # nginx 配置
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - iptv-network
+    depends_on:
+      - api
+    profiles:
+      - with-frontend
+
+# =============================================================================
+# 网络配置
+# =============================================================================
+networks:
+  iptv-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+# =============================================================================
+# 数据卷
+# =============================================================================
+volumes:
+  iptv-data:
+    driver: local
+    name: iptv-data

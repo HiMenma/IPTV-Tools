@@ -3,12 +3,13 @@ import axios from 'axios';
 import { Search, Globe, Shield, Download, Play, Activity, Database, AlertCircle } from 'lucide-react';
 
 interface Channel {
-  name: str;
-  url: str;
-  group_title?: str;
-  logo?: str;
+  name: string;
+  url: string;
+  group_title?: string;
+  logo?: string;
   latency_ms?: number;
   last_checked?: string;
+  source?: string;
 }
 
 interface Stats {
@@ -24,8 +25,8 @@ function App() {
   const [channels, setChannels] = useState<Channel[]>([]);
   const [stats, setStats] = useState<Stats>({ total_channels: 0, valid_channels: 0 });
   const [loading, setLoading] = useState(false);
-  const [isLocal, setIsLocal] = useState(true);
   const [error, setError] = useState('');
+  const [sourceFilter, setSourceFilter] = useState<string>('all');
 
   useEffect(() => {
     fetchStats();
@@ -48,8 +49,15 @@ function App() {
     setError('');
     try {
       const res = await axios.get(`${API_BASE}/search`, { params: { q: keyword } });
-      setChannels(res.data);
-      if (res.data.length === 0) {
+      let filteredChannels = res.data;
+      
+      // Apply source filter if selected
+      if (sourceFilter !== 'all') {
+        filteredChannels = filteredChannels.filter((c: Channel) => c.source === sourceFilter);
+      }
+      
+      setChannels(filteredChannels);
+      if (filteredChannels.length === 0) {
         setError('No channels found.');
       }
     } catch (err) {
@@ -100,6 +108,16 @@ function App() {
                 className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none"
               />
             </div>
+            <select
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+              className="px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none text-gray-700"
+            >
+              <option value="all">All Sources</option>
+              <option value="github">GitHub</option>
+              <option value="iptv-org">IPTV-org</option>
+              <option value="web-search">Web Search</option>
+            </select>
             <button
               type="submit"
               disabled={loading}
@@ -134,6 +152,7 @@ function App() {
                   <tr>
                     <th className="px-6 py-4 text-sm font-semibold text-gray-600">Channel Name</th>
                     <th className="px-6 py-4 text-sm font-semibold text-gray-600">Group</th>
+                    <th className="px-6 py-4 text-sm font-semibold text-gray-600">Source</th>
                     <th className="px-6 py-4 text-sm font-semibold text-gray-600">Latency</th>
                     <th className="px-6 py-4 text-sm font-semibold text-gray-600 text-right">Action</th>
                   </tr>
@@ -155,6 +174,19 @@ function App() {
                         </span>
                       </td>
                       <td className="px-6 py-4">
+                        {channel.source ? (
+                          <span className={`text-xs font-medium px-2 py-1 rounded ${
+                            channel.source === 'github' ? 'bg-blue-100 text-blue-700' :
+                            channel.source === 'iptv-org' ? 'bg-purple-100 text-purple-700' :
+                            'bg-gray-100 text-gray-700'
+                          }`}>
+                            {channel.source}
+                          </span>
+                        ) : (
+                          <span className="text-sm text-gray-400">Unknown</span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
                         {channel.latency_ms ? (
                           <span className={`text-sm font-medium ${channel.latency_ms < 500 ? 'text-green-600' : 'text-yellow-600'}`}>
                             {Math.round(channel.latency_ms)}ms
@@ -164,7 +196,7 @@ function App() {
                         )}
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <button 
+                        <button
                           onClick={() => window.open(channel.url, '_blank')}
                           className="text-blue-600 hover:text-blue-800 text-sm font-medium transition-colors"
                         >
